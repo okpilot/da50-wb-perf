@@ -144,6 +144,21 @@ export function CGEnvelopeChart({ config, result }: Props) {
       ? conditionPoints.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ')
       : '';
 
+  // Merge points that land on (or very near) the same pixel — e.g. LM == ZFM
+  // when all take-off fuel is burned — so their labels don't overlap illegibly.
+  const mergedPoints: { x: number; y: number; label: string; inEnvelope: boolean }[] = [];
+  for (const c of conditionPoints) {
+    const existing = mergedPoints.find(
+      (m) => Math.abs(m.x - c.x) < 1 && Math.abs(m.y - c.y) < 1,
+    );
+    if (existing) {
+      existing.label += ` / ${c.label}`;
+      existing.inEnvelope = existing.inEnvelope && c.inEnvelope;
+    } else {
+      mergedPoints.push({ x: c.x, y: c.y, label: c.label, inEnvelope: c.inEnvelope });
+    }
+  }
+
   const cgTicks = generateTicks(cgMin, cgMax, cgStep);
   const massTicks = generateTicks(massMin, massMax, massStep);
 
@@ -270,7 +285,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             />
           )}
 
-          {conditionPoints.map((c) => (
+          {mergedPoints.map((c) => (
             <ConditionPoint
               key={c.label}
               x={c.x}
