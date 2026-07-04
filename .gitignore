@@ -25,3 +25,6 @@ dist-ssr
 
 # Source AFM PDF (large binary, not needed for build)
 *.pdf
+
+# Reference screenshots pulled from the AFM for verification (not project source)
+/afm-page-*.png
