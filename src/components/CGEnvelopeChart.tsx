@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { da50 } from '@/data/da50';
 import { buildEnvelopePolygon, isWithinEnvelope } from '@/lib/calculations';
@@ -15,18 +14,26 @@ const CHART_HEIGHT = 380;
 const PLOT_W = CHART_WIDTH - MARGIN.left - MARGIN.right;
 const PLOT_H = CHART_HEIGHT - MARGIN.top - MARGIN.bottom;
 
-// Axis ranges — DA50 C: fwd 2.315-2.42m, aft 2.355-2.47m, mass 1480-1999kg
-const CG_MIN = 2.28;
-const CG_MAX = 2.5;
-const MASS_MIN = 1450;
-const MASS_MAX = 2050;
+// Candidate tick steps — the axis range picks the smallest one that keeps
+// the grid readable, so out-of-envelope points (e.g. an overload test)
+// always fall inside the plotted area instead of being clipped off-canvas.
+const MASS_STEPS = [25, 50, 100, 200, 250, 500, 1000, 2000];
+const CG_STEPS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1];
+const TARGET_TICKS = 7;
 
-function cgToX(cg: number): number {
-  return MARGIN.left + ((cg - CG_MIN) / (CG_MAX - CG_MIN)) * PLOT_W;
+function pickStep(range: number, steps: number[]): number {
+  for (const step of steps) {
+    if (range / step <= TARGET_TICKS) return step;
+  }
+  return steps[steps.length - 1];
 }
 
-function massToY(mass: number): number {
-  return MARGIN.top + PLOT_H - ((mass - MASS_MIN) / (MASS_MAX - MASS_MIN)) * PLOT_H;
+function niceFloor(v: number, step: number): number {
+  return Math.floor(v / step) * step;
+}
+
+function niceCeil(v: number, step: number): number {
+  return Math.ceil(v / step) * step;
 }
 
 function generateTicks(min: number, max: number, step: number): number[] {
@@ -38,18 +45,16 @@ function generateTicks(min: number, max: number, step: number): number[] {
 }
 
 function ConditionPoint({
-  cg,
-  mass,
+  x,
+  y,
   label,
   inEnvelope,
 }: {
-  cg: number;
-  mass: number;
+  x: number;
+  y: number;
   label: string;
   inEnvelope: boolean;
 }) {
-  const x = cgToX(cg);
-  const y = massToY(mass);
   const color = inEnvelope ? '#16a34a' : '#dc2626';
 
   return (
@@ -67,23 +72,6 @@ export function CGEnvelopeChart({ config, result }: Props) {
   const aftLimit = da50.aftCgLimit;
   const limits = da50.limits;
 
-  const envelopePolygon = useMemo(
-    () => buildEnvelopePolygon(fwdLimit, aftLimit),
-    [fwdLimit, aftLimit],
-  );
-
-  const polygonPoints = envelopePolygon
-    .map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`)
-    .join(' ');
-
-  const fwdPolyline = fwdLimit.map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`).join(' ');
-  const aftPolyline = aftLimit.map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`).join(' ');
-
-  const topFwd = fwdLimit[fwdLimit.length - 1];
-  const topAft = aftLimit[aftLimit.length - 1];
-  const bottomFwd = fwdLimit[0];
-  const bottomAft = aftLimit[0];
-
   const hasLoading =
     result.zfm.mass !== config.bemMass || result.tom.mass !== result.zfm.mass;
 
@@ -99,15 +87,65 @@ export function CGEnvelopeChart({ config, result }: Props) {
       ]
     : [];
 
+  // Axis range expands to fit both the envelope and any plotted condition,
+  // so ZFM/TOM/LM stay visible even when they're outside the normal envelope.
+  const massValues = [
+    ...fwdLimit.map((p) => p.mass),
+    ...aftLimit.map((p) => p.mass),
+    ...conditions.map((c) => c.mass),
+  ];
+  const cgValues = [
+    ...fwdLimit.map((p) => p.cg),
+    ...aftLimit.map((p) => p.cg),
+    ...conditions.map((c) => c.cg),
+  ];
+  const dataMassMin = Math.min(...massValues);
+  const dataMassMax = Math.max(...massValues);
+  const dataCgMin = Math.min(...cgValues);
+  const dataCgMax = Math.max(...cgValues);
+
+  const massPad = Math.max(30, (dataMassMax - dataMassMin) * 0.1);
+  const cgPad = Math.max(0.015, (dataCgMax - dataCgMin) * 0.1);
+
+  const massStep = pickStep(dataMassMax - dataMassMin + massPad * 2, MASS_STEPS);
+  const cgStep = pickStep(dataCgMax - dataCgMin + cgPad * 2, CG_STEPS);
+
+  const massMin = niceFloor(dataMassMin - massPad, massStep);
+  const massMax = niceCeil(dataMassMax + massPad, massStep);
+  const cgMin = niceFloor(dataCgMin - cgPad, cgStep);
+  const cgMax = niceCeil(dataCgMax + cgPad, cgStep);
+
+  const cgToX = (cg: number) => MARGIN.left + ((cg - cgMin) / (cgMax - cgMin)) * PLOT_W;
+  const massToY = (mass: number) =>
+    MARGIN.top + PLOT_H - ((mass - massMin) / (massMax - massMin)) * PLOT_H;
+
+  const envelopePolygon = buildEnvelopePolygon(fwdLimit, aftLimit);
+  const polygonPoints = envelopePolygon
+    .map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`)
+    .join(' ');
+
+  const fwdPolyline = fwdLimit.map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`).join(' ');
+  const aftPolyline = aftLimit.map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`).join(' ');
+
+  const topFwd = fwdLimit[fwdLimit.length - 1];
+  const topAft = aftLimit[aftLimit.length - 1];
+  const bottomFwd = fwdLimit[0];
+  const bottomAft = aftLimit[0];
+
+  const conditionPoints = conditions.map((c) => ({
+    ...c,
+    x: cgToX(c.cg),
+    y: massToY(c.mass),
+    inEnvelope: isWithinEnvelope(c.mass, c.cg, fwdLimit, aftLimit, c.massLimit),
+  }));
+
   const trajectoryPath =
-    conditions.length >= 2
-      ? conditions
-          .map((c, i) => `${i === 0 ? 'M' : 'L'}${cgToX(c.cg)},${massToY(c.mass)}`)
-          .join(' ')
+    conditionPoints.length >= 2
+      ? conditionPoints.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ')
       : '';
 
-  const cgTicks = generateTicks(CG_MIN, CG_MAX, 0.02);
-  const massTicks = generateTicks(MASS_MIN, MASS_MAX, 100);
+  const cgTicks = generateTicks(cgMin, cgMax, cgStep);
+  const massTicks = generateTicks(massMin, massMax, massStep);
 
   const rawLimitLines = [
     { mass: limits.mtom, label: `MTOM ${limits.mtom}`, dash: '6 3' },
@@ -232,13 +270,13 @@ export function CGEnvelopeChart({ config, result }: Props) {
             />
           )}
 
-          {conditions.map((c) => (
+          {conditionPoints.map((c) => (
             <ConditionPoint
               key={c.label}
-              cg={c.cg}
-              mass={c.mass}
+              x={c.x}
+              y={c.y}
               label={c.label}
-              inEnvelope={isWithinEnvelope(c.mass, c.cg, fwdLimit, aftLimit, c.massLimit)}
+              inEnvelope={c.inEnvelope}
             />
           ))}
 
