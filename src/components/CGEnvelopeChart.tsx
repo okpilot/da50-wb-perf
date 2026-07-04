@@ -1,0 +1,331 @@
+import { useMemo } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { da50 } from '@/data/da50';
+import { buildEnvelopePolygon, isWithinEnvelope } from '@/lib/calculations';
+import type { AircraftConfig, CalculationResult } from '@/lib/types';
+
+interface Props {
+  config: AircraftConfig;
+  result: CalculationResult;
+}
+
+const MARGIN = { top: 20, right: 30, bottom: 45, left: 55 };
+const CHART_WIDTH = 520;
+const CHART_HEIGHT = 380;
+const PLOT_W = CHART_WIDTH - MARGIN.left - MARGIN.right;
+const PLOT_H = CHART_HEIGHT - MARGIN.top - MARGIN.bottom;
+
+// Axis ranges — DA50 C: fwd 2.315-2.42m, aft 2.355-2.47m, mass 1480-1999kg
+const CG_MIN = 2.28;
+const CG_MAX = 2.5;
+const MASS_MIN = 1450;
+const MASS_MAX = 2050;
+
+function cgToX(cg: number): number {
+  return MARGIN.left + ((cg - CG_MIN) / (CG_MAX - CG_MIN)) * PLOT_W;
+}
+
+function massToY(mass: number): number {
+  return MARGIN.top + PLOT_H - ((mass - MASS_MIN) / (MASS_MAX - MASS_MIN)) * PLOT_H;
+}
+
+function generateTicks(min: number, max: number, step: number): number[] {
+  const ticks: number[] = [];
+  for (let v = min; v <= max + step * 0.01; v += step) {
+    ticks.push(Math.round(v * 1000) / 1000);
+  }
+  return ticks;
+}
+
+function ConditionPoint({
+  cg,
+  mass,
+  label,
+  inEnvelope,
+}: {
+  cg: number;
+  mass: number;
+  label: string;
+  inEnvelope: boolean;
+}) {
+  const x = cgToX(cg);
+  const y = massToY(mass);
+  const color = inEnvelope ? '#16a34a' : '#dc2626';
+
+  return (
+    <g>
+      <circle cx={x} cy={y} r={5} fill={color} stroke="#fff" strokeWidth={2} />
+      <text x={x + 9} y={y - 9} fontSize={11} fontWeight={700} fill={color}>
+        {label}
+      </text>
+    </g>
+  );
+}
+
+export function CGEnvelopeChart({ config, result }: Props) {
+  const fwdLimit = da50.fwdCgLimit;
+  const aftLimit = da50.aftCgLimit;
+  const limits = da50.limits;
+
+  const envelopePolygon = useMemo(
+    () => buildEnvelopePolygon(fwdLimit, aftLimit),
+    [fwdLimit, aftLimit],
+  );
+
+  const polygonPoints = envelopePolygon
+    .map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`)
+    .join(' ');
+
+  const fwdPolyline = fwdLimit.map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`).join(' ');
+  const aftPolyline = aftLimit.map((p) => `${cgToX(p.cg)},${massToY(p.mass)}`).join(' ');
+
+  const topFwd = fwdLimit[fwdLimit.length - 1];
+  const topAft = aftLimit[aftLimit.length - 1];
+  const bottomFwd = fwdLimit[0];
+  const bottomAft = aftLimit[0];
+
+  const hasLoading =
+    result.zfm.mass !== config.bemMass || result.tom.mass !== result.zfm.mass;
+
+  const conditions = hasLoading
+    ? [
+        { label: 'ZFM', ...result.zfm, massLimit: limits.maxZfm },
+        ...(result.tom.mass !== result.zfm.mass
+          ? [{ label: 'TOM', ...result.tom, massLimit: limits.mtom }]
+          : []),
+        ...(result.lm.mass !== result.tom.mass
+          ? [{ label: 'LM', ...result.lm, massLimit: limits.maxLanding }]
+          : []),
+      ]
+    : [];
+
+  const trajectoryPath =
+    conditions.length >= 2
+      ? conditions
+          .map((c, i) => `${i === 0 ? 'M' : 'L'}${cgToX(c.cg)},${massToY(c.mass)}`)
+          .join(' ')
+      : '';
+
+  const cgTicks = generateTicks(CG_MIN, CG_MAX, 0.02);
+  const massTicks = generateTicks(MASS_MIN, MASS_MAX, 100);
+
+  const rawLimitLines = [
+    { mass: limits.mtom, label: `MTOM ${limits.mtom}`, dash: '6 3' },
+    { mass: limits.maxLanding, label: `MLM ${limits.maxLanding}`, dash: '4 2' },
+    { mass: limits.maxZfm, label: `MZFM ${limits.maxZfm}`, dash: '2 2' },
+  ];
+  const limitLines: { mass: number; label: string; dash: string }[] = [];
+  for (const line of rawLimitLines) {
+    const existing = limitLines.find((l) => l.mass === line.mass);
+    if (existing) {
+      existing.label += ` / ${line.label}`;
+    } else {
+      limitLines.push({ ...line });
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-lg">CG Envelope</CardTitle>
+      </CardHeader>
+      <CardContent className="flex justify-center">
+        <svg
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          className="w-full max-w-[520px]"
+          style={{ fontFamily: 'system-ui, sans-serif' }}
+        >
+          {cgTicks.map((v) => (
+            <line
+              key={`gx-${v}`}
+              x1={cgToX(v)}
+              y1={MARGIN.top}
+              x2={cgToX(v)}
+              y2={MARGIN.top + PLOT_H}
+              stroke="#e5e7eb"
+              strokeWidth={0.5}
+            />
+          ))}
+          {massTicks.map((v) => (
+            <line
+              key={`gy-${v}`}
+              x1={MARGIN.left}
+              y1={massToY(v)}
+              x2={MARGIN.left + PLOT_W}
+              y2={massToY(v)}
+              stroke="#e5e7eb"
+              strokeWidth={0.5}
+            />
+          ))}
+
+          <polygon points={polygonPoints} fill="#dbeafe" stroke="none" />
+
+          <polyline points={fwdPolyline} fill="none" stroke="#1d4ed8" strokeWidth={2} />
+          <polyline points={aftPolyline} fill="none" stroke="#1d4ed8" strokeWidth={2} />
+
+          <line
+            x1={cgToX(topFwd.cg)}
+            y1={massToY(topFwd.mass)}
+            x2={cgToX(topAft.cg)}
+            y2={massToY(topAft.mass)}
+            stroke="#1d4ed8"
+            strokeWidth={2}
+          />
+          <line
+            x1={cgToX(bottomFwd.cg)}
+            y1={massToY(bottomFwd.mass)}
+            x2={cgToX(bottomAft.cg)}
+            y2={massToY(bottomAft.mass)}
+            stroke="#1d4ed8"
+            strokeWidth={2}
+          />
+
+          <text
+            x={cgToX(fwdLimit[0].cg) + 4}
+            y={massToY(fwdLimit[0].mass) - 6}
+            fontSize={9}
+            fill="#1d4ed8"
+            fontWeight={600}
+          >
+            FWD
+          </text>
+          <text
+            x={cgToX(aftLimit[0].cg) - 22}
+            y={massToY(aftLimit[0].mass) - 6}
+            fontSize={9}
+            fill="#1d4ed8"
+            fontWeight={600}
+          >
+            AFT
+          </text>
+
+          {limitLines.map(({ mass, label, dash }) => (
+            <g key={label}>
+              <line
+                x1={MARGIN.left}
+                y1={massToY(mass)}
+                x2={MARGIN.left + PLOT_W}
+                y2={massToY(mass)}
+                stroke="#9ca3af"
+                strokeWidth={1}
+                strokeDasharray={dash}
+              />
+              <text
+                x={MARGIN.left + PLOT_W - 2}
+                y={massToY(mass) - 3}
+                fontSize={8}
+                fill="#6b7280"
+                textAnchor="end"
+              >
+                {label}
+              </text>
+            </g>
+          ))}
+
+          {trajectoryPath && (
+            <path
+              d={trajectoryPath}
+              fill="none"
+              stroke="#6b7280"
+              strokeWidth={1.5}
+              strokeDasharray="5 3"
+            />
+          )}
+
+          {conditions.map((c) => (
+            <ConditionPoint
+              key={c.label}
+              cg={c.cg}
+              mass={c.mass}
+              label={c.label}
+              inEnvelope={isWithinEnvelope(c.mass, c.cg, fwdLimit, aftLimit, c.massLimit)}
+            />
+          ))}
+
+          <line
+            x1={MARGIN.left}
+            y1={MARGIN.top}
+            x2={MARGIN.left}
+            y2={MARGIN.top + PLOT_H}
+            stroke="#374151"
+            strokeWidth={1}
+          />
+          <line
+            x1={MARGIN.left}
+            y1={MARGIN.top + PLOT_H}
+            x2={MARGIN.left + PLOT_W}
+            y2={MARGIN.top + PLOT_H}
+            stroke="#374151"
+            strokeWidth={1}
+          />
+
+          {cgTicks.map((v) => (
+            <g key={`xt-${v}`}>
+              <line
+                x1={cgToX(v)}
+                y1={MARGIN.top + PLOT_H}
+                x2={cgToX(v)}
+                y2={MARGIN.top + PLOT_H + 5}
+                stroke="#374151"
+                strokeWidth={1}
+              />
+              <text
+                x={cgToX(v)}
+                y={MARGIN.top + PLOT_H + 16}
+                fontSize={9}
+                textAnchor="middle"
+                fill="#374151"
+              >
+                {v.toFixed(2)}
+              </text>
+            </g>
+          ))}
+
+          {massTicks.map((v) => (
+            <g key={`yt-${v}`}>
+              <line
+                x1={MARGIN.left - 5}
+                y1={massToY(v)}
+                x2={MARGIN.left}
+                y2={massToY(v)}
+                stroke="#374151"
+                strokeWidth={1}
+              />
+              <text
+                x={MARGIN.left - 8}
+                y={massToY(v) + 3}
+                fontSize={9}
+                textAnchor="end"
+                fill="#374151"
+              >
+                {v}
+              </text>
+            </g>
+          ))}
+
+          <text
+            x={MARGIN.left + PLOT_W / 2}
+            y={CHART_HEIGHT - 4}
+            fontSize={11}
+            textAnchor="middle"
+            fill="#374151"
+            fontWeight={600}
+          >
+            CG Position (m aft of datum)
+          </text>
+          <text
+            x={14}
+            y={MARGIN.top + PLOT_H / 2}
+            fontSize={11}
+            textAnchor="middle"
+            fill="#374151"
+            fontWeight={600}
+            transform={`rotate(-90, 14, ${MARGIN.top + PLOT_H / 2})`}
+          >
+            Aircraft Mass (kg)
+          </text>
+        </svg>
+      </CardContent>
+    </Card>
+  );
+}
