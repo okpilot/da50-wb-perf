@@ -4,9 +4,13 @@ import type { AircraftData } from '@/lib/types';
 export const da50: AircraftData = {
   name: 'DA 50 C',
 
+  // Note: the AFM (Section 2.6) states no per-seat mass limit — only max
+  // occupant count (5 total, Section 2.11) and the baggage compartment
+  // limits below. Front/rear seat stations are left uncapped; the real
+  // constraints are total mass (MTOM/MZFM) and the CG envelope.
   stations: [
-    { id: 'front', label: 'Front Seats', arm: 2.24, maxMass: 200 },
-    { id: 'rear', label: 'Rear Seats', arm: 3.13, maxMass: 200 },
+    { id: 'front', label: 'Front Seats', arm: 2.24 },
+    { id: 'rear', label: 'Rear Seats', arm: 3.13 },
     { id: 'baggage-area-a', label: 'Baggage Area A', arm: 3.98, maxMass: 40 },
     { id: 'baggage-compartment-c', label: 'Baggage Compartment C', arm: 3.98, maxMass: 10 },
     { id: 'baggage-area-b', label: 'Baggage Area B', arm: 4.35, maxMass: 35 },
