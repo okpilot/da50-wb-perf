@@ -4,9 +4,12 @@ A free, client-side mass & balance calculator for the Diamond DA50 C. Built for 
 
 ## Calculator
 
+- **Loading diagram** — a top-down aircraft graphic with the 5 seat positions (Front Left/Right, Rear Left/Center/Right) placed at their real location, plus baggage and fuel controls, all synced live with the loading sheet below
 - **M&B loading sheet** with inline limit checks (MTOM, MLM, MZFM, min flight mass)
 - **CG envelope chart** (SVG) with ZFM, TOM, and LM plotted in real time — axis range adapts to fit out-of-envelope points, and coincident points (e.g. LM == ZFM on a full fuel burn) merge into one labeled marker instead of overlapping illegibly
-- **Front/rear seat stations are uncapped** — the AFM specifies no per-seat mass limit, only a max occupant count (5 total, Section 2.11) and the overall mass/CG envelope. Don't add a `maxMass` to these stations without a citation.
+- **Light/dark theme toggle** — persisted per browser, defaults to light
+- **Individual seat stations are uncapped** — the AFM specifies no per-seat mass limit, only a max occupant count (5 total, Section 2.11) and the overall mass/CG envelope. Don't add a `maxMass` to these stations without a citation.
+- **5 individual seat stations, not combined front/rear totals** — 2 front seats + a 3-across rear bench, confirmed against the AFM (Section 2.11 max occupants, plus the intercom wiring description: "connections for the pilot, copilot and passenger row"). All seats in the same row share that row's longitudinal arm (2.24 m front, 3.13 m rear) since only fore-aft position affects the moment calculation — splitting them just lets each occupant's weight be entered individually instead of as one combined total.
 - **Baggage Area A/B + Compartment C/D** stations with individual limits, plus the AFM's combined A+B ≤ 50 kg check
 - **Calculation breakdown** — every step with formulas for verification
 - **Fully offline** — no server, no database, no tracking
@@ -19,8 +22,8 @@ A free, client-side mass & balance calculator for the Diamond DA50 C. Built for 
 
 | Parameter | Value |
 |---|---|
-| Front seats arm | 2.24 m |
-| Rear seats arm | 3.13 m |
+| Front seats arm (Left + Right) | 2.24 m |
+| Rear seats arm (Left, Center, Right) | 3.13 m |
 | Fuel arm (combined main + aux) | 2.63 m |
 | Baggage Area A / Compartment C arm | 3.98 m |
 | Baggage Area B / Compartment D arm | 4.35 m |
@@ -41,6 +44,7 @@ The calculation engine is verified against the AFM's own worked example (Section
 - React 19 + TypeScript + Vite 7
 - Tailwind CSS v4 + shadcn/ui
 - Pure SVG for the CG envelope chart
+- `src/assets/da50-top.png` is a user-supplied DA50 C render (not from the AFM), background-removed via a corner-seeded flood fill — not the manufacturer's copyrighted three-view drawing
 
 ## Development
 

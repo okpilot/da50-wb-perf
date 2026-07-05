@@ -8,8 +8,12 @@ describe('calculateLoadingCondition — AFM worked example', () => {
   it('matches the AFM example loading condition (metric)', () => {
     const loading: LoadingState = {
       entries: [
-        { stationId: 'front', mass: 160 },
-        { stationId: 'rear', mass: 75 },
+        // AFM's example lumps these as "front seats 160kg" / "passenger seats
+        // 75kg" -- split across the individual seat stations here, since arm
+        // is identical within each row the sum (and therefore the resulting
+        // moment) is unaffected by how it's distributed among seats.
+        { stationId: 'front-left', mass: 160 },
+        { stationId: 'rear-left', mass: 75 },
         { stationId: 'baggage-area-a', mass: 10 },
         { stationId: 'baggage-area-b', mass: 10 },
         { stationId: 'baggage-compartment-c', mass: 5 },

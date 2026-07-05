@@ -44,9 +44,11 @@ export function CalculationBreakdown({ config, loading, result }: Props) {
   const activeEntries = loading.entries
     .filter((e) => e.mass > 0)
     .map((e) => {
-      const station = da50.stations.find((s) => s.id === e.stationId)!;
+      const station = da50.stations.find((s) => s.id === e.stationId);
+      if (!station) return null;
       return { ...e, station, moment: calculateMoment(e.mass, station.arm) };
-    });
+    })
+    .filter((e) => e !== null);
 
   const takeoffFuelLitres = loading.takeoffFuelUsg * da50.usgToLitres;
   const takeoffFuelKg = usgToKg(loading.takeoffFuelUsg, da50.usgToLitres, da50.fuelDensity);
@@ -56,7 +58,9 @@ export function CalculationBreakdown({ config, loading, result }: Props) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg">Calculation Breakdown</CardTitle>
+        <CardTitle className="text-xs font-bold tracking-[0.15em] uppercase text-muted-foreground">
+          Calculation Breakdown
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 gap-y-5">

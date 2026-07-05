@@ -32,7 +32,7 @@ function fmt(n: number, decimals = 1): string {
 
 function LimitIndicator({ passed, active }: { passed: boolean; active: boolean }) {
   if (!active) return <span className="text-muted-foreground/40">—</span>;
-  if (passed) return <span className="text-green-600 font-bold">✓</span>;
+  if (passed) return <span className="text-green-600 dark:text-green-500 font-bold">✓</span>;
   return <span className="text-destructive font-bold">✗</span>;
 }
 
@@ -54,15 +54,15 @@ function SubtotalRow({
   const massOver = condition.mass > massLimit;
   return (
     <>
-      <TableRow className="bg-muted/50 font-semibold">
+      <TableRow className="bg-muted/50 font-semibold border-l-2 border-l-foreground/40">
         <TableCell>{label}</TableCell>
-        <TableCell className={`text-right ${active && massOver ? 'text-destructive' : ''}`}>
+        <TableCell className={`text-right font-mono tabular-nums ${active && massOver ? 'text-destructive' : ''}`}>
           {fmt(condition.mass)}
         </TableCell>
-        <TableCell className={`text-right ${active && !cgPassed ? 'text-destructive' : ''}`}>
+        <TableCell className={`text-right font-mono tabular-nums ${active && !cgPassed ? 'text-destructive' : ''}`}>
           {fmt(condition.cg, 3)}
         </TableCell>
-        <TableCell className="text-right">{fmt(condition.moment)}</TableCell>
+        <TableCell className="text-right font-mono tabular-nums">{fmt(condition.moment)}</TableCell>
       </TableRow>
       <TableRow className="bg-muted/30 text-xs">
         <TableCell className="py-1 pl-6 text-muted-foreground" colSpan={2}>
@@ -112,7 +112,9 @@ export function LoadingTable({
   return (
     <Card data-tour="loading-table">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg">Mass & Balance Sheet</CardTitle>
+        <CardTitle className="text-xs font-bold tracking-[0.15em] uppercase text-muted-foreground">
+          Mass & Balance Sheet
+        </CardTitle>
       </CardHeader>
       <CardContent className="p-0 sm:p-6 sm:pt-0">
         <Table>
@@ -128,9 +130,9 @@ export function LoadingTable({
           <TableBody>
             <TableRow>
               <TableCell>Basic Empty Mass</TableCell>
-              <TableCell className="text-right">{fmt(config.bemMass)}</TableCell>
-              <TableCell className="text-right">{fmt(config.bemCg, 3)}</TableCell>
-              <TableCell className="text-right">{fmt(bemMoment)}</TableCell>
+              <TableCell className="text-right font-mono tabular-nums">{fmt(config.bemMass)}</TableCell>
+              <TableCell className="text-right font-mono tabular-nums">{fmt(config.bemCg, 3)}</TableCell>
+              <TableCell className="text-right font-mono tabular-nums">{fmt(bemMoment)}</TableCell>
             </TableRow>
           </TableBody>
 
@@ -157,15 +159,15 @@ export function LoadingTable({
                       type="number"
                       step="0.1"
                       min="0"
-                      className={`w-[90px] ml-auto text-right h-8 ${overMax ? 'border-destructive text-destructive' : ''}`}
+                      className={`w-[90px] ml-auto text-right h-8 font-mono tabular-nums ${overMax ? 'border-destructive text-destructive' : ''}`}
                       value={mass || ''}
                       onChange={(e) =>
                         onStationMassChange(station.id, parseFloat(e.target.value) || 0)
                       }
                     />
                   </TableCell>
-                  <TableCell className="text-right">{fmt(station.arm, 2)}</TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right font-mono tabular-nums">{fmt(station.arm, 2)}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
                     {mass > 0 ? fmt(moment) : '—'}
                   </TableCell>
                 </TableRow>
@@ -184,7 +186,7 @@ export function LoadingTable({
                     <span className="inline-flex items-center gap-1.5">
                       <LimitIndicator passed={!over} active={true} />
                       <span>
-                        {cl.label}: {fmt(total)} / {cl.maxMass} kg
+                        {cl.label}: <span className="font-mono tabular-nums">{fmt(total)} / {cl.maxMass}</span> kg
                       </span>
                     </span>
                   </TableCell>
@@ -220,15 +222,15 @@ export function LoadingTable({
                     type="number"
                     step="0.1"
                     min="0"
-                    className={`w-[70px] text-right h-8 ${fuelOverCapacity ? 'border-destructive text-destructive' : ''}`}
+                    className={`w-[70px] text-right h-8 font-mono tabular-nums ${fuelOverCapacity ? 'border-destructive text-destructive' : ''}`}
                     value={loading.takeoffFuelUsg || ''}
                     onChange={(e) => onTakeoffFuelChange(parseFloat(e.target.value) || 0)}
                   />
                   <span className="text-xs text-muted-foreground">USG</span>
                 </div>
               </TableCell>
-              <TableCell className="text-right">{fmt(fuelArm, 2)}</TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-right font-mono tabular-nums">{fmt(fuelArm, 2)}</TableCell>
+              <TableCell className="text-right font-mono tabular-nums">
                 {takeoffFuelKg > 0 ? fmt(calculateMoment(takeoffFuelKg, fuelArm)) : '—'}
               </TableCell>
             </TableRow>
@@ -265,15 +267,15 @@ export function LoadingTable({
                     type="number"
                     step="0.1"
                     min="0"
-                    className="w-[70px] text-right h-8"
+                    className="w-[70px] text-right h-8 font-mono tabular-nums"
                     value={loading.tripFuelUsg || ''}
                     onChange={(e) => onTripFuelChange(parseFloat(e.target.value) || 0)}
                   />
                   <span className="text-xs text-muted-foreground">USG</span>
                 </div>
               </TableCell>
-              <TableCell className="text-right">{fmt(fuelArm, 2)}</TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-right font-mono tabular-nums">{fmt(fuelArm, 2)}</TableCell>
+              <TableCell className="text-right font-mono tabular-nums">
                 {tripFuelKg > 0 ? `−${fmt(calculateMoment(tripFuelKg, fuelArm))}` : '—'}
               </TableCell>
             </TableRow>

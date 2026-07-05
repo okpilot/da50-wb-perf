@@ -1,11 +1,13 @@
 import { AircraftConfig } from '@/components/AircraftConfig';
+import { AircraftDiagram } from '@/components/AircraftDiagram';
 import { LoadingTable } from '@/components/LoadingTable';
 import { CGEnvelopeChart } from '@/components/CGEnvelopeChart';
 import { CalculationBreakdown } from '@/components/CalculationBreakdown';
 import { useCalculation } from '@/hooks/useCalculation';
+import { useTheme } from '@/hooks/useTheme';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { RotateCcw } from 'lucide-react';
+import { Moon, RotateCcw, Sun } from 'lucide-react';
 
 export function CalculatorPage() {
   const {
@@ -19,22 +21,38 @@ export function CalculatorPage() {
     setTripFuel,
     resetAll,
   } = useCalculation();
+  const { theme, toggleTheme } = useTheme();
 
   const hasLoading =
     result.zfm.mass !== config.bemMass || result.tom.mass !== result.zfm.mass;
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
+      <header className="border-b-2 border-b-primary/80 bg-card text-foreground">
         <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-xl font-bold">DA50 C Mass & Balance</h1>
-            <p className="text-sm text-muted-foreground">
-              AFM Doc. #9.01.01-E Rev. 20
+            <h1 className="text-xl font-bold tracking-tight">DA50 C Mass & Balance</h1>
+            <p className="text-xs font-mono tracking-wide text-muted-foreground">
+              AFM DOC. #9.01.01-E &middot; REV. 20
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={resetAll} aria-label="Reset all data">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleTheme}
+              aria-label="Toggle light/dark theme"
+              className="text-muted-foreground hover:bg-accent hover:text-primary"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={resetAll}
+              aria-label="Reset all data"
+              className="text-muted-foreground hover:bg-accent hover:text-primary"
+            >
               <RotateCcw className="mr-2 h-4 w-4" />
               Reset
             </Button>
@@ -47,6 +65,16 @@ export function CalculatorPage() {
           config={config}
           onBemMassChange={setBemMass}
           onBemCgChange={setBemCg}
+        />
+
+        <AircraftDiagram
+          config={config}
+          loading={loading}
+          result={result}
+          hasLoading={hasLoading}
+          onStationMassChange={setStationMass}
+          onTakeoffFuelChange={setTakeoffFuel}
+          onTripFuelChange={setTripFuel}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">

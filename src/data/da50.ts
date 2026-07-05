@@ -5,12 +5,23 @@ export const da50: AircraftData = {
   name: 'DA 50 C',
 
   // Note: the AFM (Section 2.6) states no per-seat mass limit — only max
-  // occupant count (5 total, Section 2.11) and the baggage compartment
-  // limits below. Front/rear seat stations are left uncapped; the real
+  // occupant count (5 total, Section 2.11: "1 + 4") and the baggage
+  // compartment limits below. Seat stations are left uncapped; the real
   // constraints are total mass (MTOM/MZFM) and the CG envelope.
+  //
+  // Seating layout confirmed via AFM text: 2 front seats (pilot/copilot) +
+  // one 3-across rear bench ("passenger row", 5 headset connections total)
+  // -- front-left/front-right share the front-seat arm (2.24m), and
+  // rear-left/rear-center/rear-right share the rear-seat arm (3.13m); the
+  // AFM only tracks longitudinal arm, so lateral seat position doesn't
+  // change the moment calculation, only lets each occupant's weight be
+  // entered individually instead of as one combined front/rear total.
   stations: [
-    { id: 'front', label: 'Front Seats', arm: 2.24 },
-    { id: 'rear', label: 'Rear Seats', arm: 3.13 },
+    { id: 'front-left', label: 'Front Left Seat', arm: 2.24 },
+    { id: 'front-right', label: 'Front Right Seat', arm: 2.24 },
+    { id: 'rear-left', label: 'Rear Left Seat', arm: 3.13 },
+    { id: 'rear-center', label: 'Rear Center Seat', arm: 3.13 },
+    { id: 'rear-right', label: 'Rear Right Seat', arm: 3.13 },
     { id: 'baggage-area-a', label: 'Baggage Area A', arm: 3.98, maxMass: 40 },
     { id: 'baggage-compartment-c', label: 'Baggage Compartment C', arm: 3.98, maxMass: 10 },
     { id: 'baggage-area-b', label: 'Baggage Area B', arm: 4.35, maxMass: 35 },

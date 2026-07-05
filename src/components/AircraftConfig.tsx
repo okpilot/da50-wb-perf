@@ -16,7 +16,9 @@ export function AircraftConfig({ config, onBemMassChange, onBemCgChange }: Props
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg">Aircraft Configuration</CardTitle>
+        <CardTitle className="text-xs font-bold tracking-[0.15em] uppercase text-muted-foreground">
+          Aircraft Configuration
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <div className="space-y-2 max-w-md">
@@ -30,6 +32,7 @@ export function AircraftConfig({ config, onBemMassChange, onBemCgChange }: Props
                 id="bem-mass"
                 type="number"
                 step="0.1"
+                className="font-mono tabular-nums"
                 value={config.bemMass || ''}
                 onChange={(e) => onBemMassChange(parseFloat(e.target.value) || 0)}
               />
@@ -40,13 +43,14 @@ export function AircraftConfig({ config, onBemMassChange, onBemCgChange }: Props
                 id="bem-cg"
                 type="number"
                 step="0.001"
+                className="font-mono tabular-nums"
                 value={config.bemCg || ''}
                 onChange={(e) => onBemCgChange(parseFloat(e.target.value) || 0)}
               />
             </div>
             <div>
               <Label className="text-xs">Moment (kgm)</Label>
-              <Input value={bemMoment.toFixed(1)} disabled className="bg-muted" />
+              <Input value={bemMoment.toFixed(1)} disabled className="bg-muted font-mono tabular-nums" />
             </div>
           </div>
           <p className="text-xs text-muted-foreground">

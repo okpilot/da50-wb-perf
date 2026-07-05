@@ -55,12 +55,15 @@ function ConditionPoint({
   label: string;
   inEnvelope: boolean;
 }) {
-  const color = inEnvelope ? '#16a34a' : '#dc2626';
+  const color = inEnvelope ? 'var(--chart-good)' : 'var(--chart-bad)';
 
   return (
     <g>
-      <circle cx={x} cy={y} r={5} fill={color} stroke="#fff" strokeWidth={2} />
-      <text x={x + 9} y={y - 9} fontSize={11} fontWeight={700} fill={color}>
+      <line x1={x - 9} y1={y} x2={x + 9} y2={y} stroke={color} strokeWidth={1.5} />
+      <line x1={x} y1={y - 9} x2={x} y2={y + 9} stroke={color} strokeWidth={1.5} />
+      <circle cx={x} cy={y} r={5} fill="none" stroke={color} strokeWidth={2} />
+      <circle cx={x} cy={y} r={1.5} fill={color} />
+      <text x={x + 11} y={y - 9} fontSize={11} fontWeight={700} fill={color}>
         {label}
       </text>
     </g>
@@ -180,7 +183,9 @@ export function CGEnvelopeChart({ config, result }: Props) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg">CG Envelope</CardTitle>
+        <CardTitle className="text-xs font-bold tracking-[0.15em] uppercase text-muted-foreground">
+          CG Envelope
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex justify-center">
         <svg
@@ -195,7 +200,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
               y1={MARGIN.top}
               x2={cgToX(v)}
               y2={MARGIN.top + PLOT_H}
-              stroke="#e5e7eb"
+              stroke="var(--chart-grid)"
               strokeWidth={0.5}
             />
           ))}
@@ -206,22 +211,22 @@ export function CGEnvelopeChart({ config, result }: Props) {
               y1={massToY(v)}
               x2={MARGIN.left + PLOT_W}
               y2={massToY(v)}
-              stroke="#e5e7eb"
+              stroke="var(--chart-grid)"
               strokeWidth={0.5}
             />
           ))}
 
-          <polygon points={polygonPoints} fill="#dbeafe" stroke="none" />
+          <polygon points={polygonPoints} fill="var(--chart-fill)" stroke="none" />
 
-          <polyline points={fwdPolyline} fill="none" stroke="#1d4ed8" strokeWidth={2} />
-          <polyline points={aftPolyline} fill="none" stroke="#1d4ed8" strokeWidth={2} />
+          <polyline points={fwdPolyline} fill="none" stroke="var(--chart-line)" strokeWidth={2} />
+          <polyline points={aftPolyline} fill="none" stroke="var(--chart-line)" strokeWidth={2} />
 
           <line
             x1={cgToX(topFwd.cg)}
             y1={massToY(topFwd.mass)}
             x2={cgToX(topAft.cg)}
             y2={massToY(topAft.mass)}
-            stroke="#1d4ed8"
+            stroke="var(--chart-line)"
             strokeWidth={2}
           />
           <line
@@ -229,7 +234,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             y1={massToY(bottomFwd.mass)}
             x2={cgToX(bottomAft.cg)}
             y2={massToY(bottomAft.mass)}
-            stroke="#1d4ed8"
+            stroke="var(--chart-line)"
             strokeWidth={2}
           />
 
@@ -237,7 +242,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             x={cgToX(fwdLimit[0].cg) + 4}
             y={massToY(fwdLimit[0].mass) - 6}
             fontSize={9}
-            fill="#1d4ed8"
+            fill="var(--chart-line)"
             fontWeight={600}
           >
             FWD
@@ -246,7 +251,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             x={cgToX(aftLimit[0].cg) - 22}
             y={massToY(aftLimit[0].mass) - 6}
             fontSize={9}
-            fill="#1d4ed8"
+            fill="var(--chart-line)"
             fontWeight={600}
           >
             AFT
@@ -259,7 +264,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
                 y1={massToY(mass)}
                 x2={MARGIN.left + PLOT_W}
                 y2={massToY(mass)}
-                stroke="#9ca3af"
+                stroke="var(--chart-accent)"
                 strokeWidth={1}
                 strokeDasharray={dash}
               />
@@ -267,7 +272,8 @@ export function CGEnvelopeChart({ config, result }: Props) {
                 x={MARGIN.left + PLOT_W - 2}
                 y={massToY(mass) - 3}
                 fontSize={8}
-                fill="#6b7280"
+                fill="var(--chart-accent-text)"
+                fontWeight={600}
                 textAnchor="end"
               >
                 {label}
@@ -279,7 +285,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             <path
               d={trajectoryPath}
               fill="none"
-              stroke="#6b7280"
+              stroke="var(--chart-muted)"
               strokeWidth={1.5}
               strokeDasharray="5 3"
             />
@@ -300,7 +306,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             y1={MARGIN.top}
             x2={MARGIN.left}
             y2={MARGIN.top + PLOT_H}
-            stroke="#374151"
+            stroke="var(--chart-line)"
             strokeWidth={1}
           />
           <line
@@ -308,7 +314,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             y1={MARGIN.top + PLOT_H}
             x2={MARGIN.left + PLOT_W}
             y2={MARGIN.top + PLOT_H}
-            stroke="#374151"
+            stroke="var(--chart-line)"
             strokeWidth={1}
           />
 
@@ -319,7 +325,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
                 y1={MARGIN.top + PLOT_H}
                 x2={cgToX(v)}
                 y2={MARGIN.top + PLOT_H + 5}
-                stroke="#374151"
+                stroke="var(--chart-line)"
                 strokeWidth={1}
               />
               <text
@@ -327,7 +333,8 @@ export function CGEnvelopeChart({ config, result }: Props) {
                 y={MARGIN.top + PLOT_H + 16}
                 fontSize={9}
                 textAnchor="middle"
-                fill="#374151"
+                fill="var(--chart-muted)"
+                fontFamily="ui-monospace, monospace"
               >
                 {v.toFixed(2)}
               </text>
@@ -341,7 +348,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
                 y1={massToY(v)}
                 x2={MARGIN.left}
                 y2={massToY(v)}
-                stroke="#374151"
+                stroke="var(--chart-line)"
                 strokeWidth={1}
               />
               <text
@@ -349,7 +356,8 @@ export function CGEnvelopeChart({ config, result }: Props) {
                 y={massToY(v) + 3}
                 fontSize={9}
                 textAnchor="end"
-                fill="#374151"
+                fill="var(--chart-muted)"
+                fontFamily="ui-monospace, monospace"
               >
                 {v}
               </text>
@@ -361,7 +369,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             y={CHART_HEIGHT - 4}
             fontSize={11}
             textAnchor="middle"
-            fill="#374151"
+            fill="var(--chart-line)"
             fontWeight={600}
           >
             CG Position (m aft of datum)
@@ -371,7 +379,7 @@ export function CGEnvelopeChart({ config, result }: Props) {
             y={MARGIN.top + PLOT_H / 2}
             fontSize={11}
             textAnchor="middle"
-            fill="#374151"
+            fill="var(--chart-line)"
             fontWeight={600}
             transform={`rotate(-90, 14, ${MARGIN.top + PLOT_H / 2})`}
           >
