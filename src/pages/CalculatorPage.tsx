@@ -1,111 +1,137 @@
-import { AircraftConfig } from '@/components/AircraftConfig';
-import { AircraftDiagram } from '@/components/AircraftDiagram';
-import { LoadingTable } from '@/components/LoadingTable';
-import { CGEnvelopeChart } from '@/components/CGEnvelopeChart';
-import { CalculationBreakdown } from '@/components/CalculationBreakdown';
+import { useEffect, useRef, useState } from 'react';
 import { useCalculation } from '@/hooks/useCalculation';
 import { useTheme } from '@/hooks/useTheme';
-import { Separator } from '@/components/ui/separator';
-import { Button } from '@/components/ui/button';
-import { Moon, RotateCcw, Sun } from 'lucide-react';
+import type { FuelUnit, MassUnit } from '@/lib/units';
+import { LoadingPanel } from '@/components/LoadingPanel';
+import { CGEnvelopeChart } from '@/components/CGEnvelopeChart';
+import { ResultsPanel } from '@/components/ResultsPanel';
+import { LoadingSheet } from '@/components/LoadingSheet';
+import { AfmModal } from '@/components/AfmModal';
+
+const NAV = ['Mass & Bal', 'Takeoff', 'Climb', 'Cruise', 'Landing', 'Summary', 'Setup'];
 
 export function CalculatorPage() {
   const {
     config,
     loading,
     result,
+    checks,
+    massFor,
     setBemMass,
     setBemCg,
     setStationMass,
-    setTakeoffFuel,
-    setTripFuel,
+    setBlockFuel,
+    setTaxiFuel,
     resetAll,
   } = useCalculation();
-  const { theme, toggleTheme } = useTheme();
+  const { toggleTheme } = useTheme();
 
-  const hasLoading =
-    result.zfm.mass !== config.bemMass || result.tom.mass !== result.zfm.mass;
+  const [massUnit, setMassUnit] = useState<MassUnit>('kg');
+  const [fuelUnit, setFuelUnit] = useState<FuelUnit>('USG');
+  const [view, setView] = useState<'env' | 'table'>('env');
+  const [afmOpen, setAfmOpen] = useState(false);
+
+  // Scale the fixed 1280×1080 board to fit the viewport (kiosk-style), exactly
+  // as the approved mockup does.
+  const boardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const fit = () => {
+      const b = boardRef.current;
+      if (!b) return;
+      const s = Math.min(1, (window.innerWidth - 32) / 1280, (window.innerHeight - 32) / 1080);
+      b.style.transform = `scale(${s})`;
+      const parent = b.parentElement;
+      if (parent) parent.style.height = `${1080 * s + 16}px`;
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b-2 border-b-primary/80 bg-card text-foreground">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight">DA50 C Mass & Balance</h1>
-            <p className="text-xs font-mono tracking-wide text-muted-foreground">
-              AFM DOC. #9.01.01-E &middot; REV. 20
-            </p>
+    <div className="pad-root">
+      <div className="board" ref={boardRef}>
+        <header>
+          <div className="brand">
+            <b>DA50 RG</b>
+            <span>Performance Pad</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleTheme}
-              aria-label="Toggle light/dark theme"
-              className="text-muted-foreground hover:bg-accent hover:text-primary"
-            >
-              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={resetAll}
-              aria-label="Reset all data"
-              className="text-muted-foreground hover:bg-accent hover:text-primary"
-            >
-              <RotateCcw className="mr-2 h-4 w-4" />
-              Reset
-            </Button>
+          <nav>
+            {NAV.map((label) => (
+              <a
+                key={label}
+                className={label === 'Mass & Bal' ? 'on' : ''}
+                href="#"
+                onClick={(e) => e.preventDefault()}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+          <div className="hctrl">
+            <button className="iconbtn" type="button" onClick={toggleTheme} title="Toggle light / dark">
+              ◐
+            </button>
+            <button className="iconbtn" type="button" onClick={resetAll} title="Reset">
+              ⟲
+            </button>
+          </div>
+        </header>
+
+        <div className="body">
+          <div className="col-l">
+            <LoadingPanel
+              massFor={massFor}
+              setStationMass={setStationMass}
+              blockFuelUsg={loading.blockFuelUsg}
+              setBlockFuel={setBlockFuel}
+              massUnit={massUnit}
+              fuelUnit={fuelUnit}
+              setMassUnit={setMassUnit}
+              setFuelUnit={setFuelUnit}
+              onOpenAfm={() => setAfmOpen(true)}
+            />
+          </div>
+
+          <div className="col-r">
+            {view === 'env' ? (
+              <div className="envview">
+                <CGEnvelopeChart result={result} />
+                <ResultsPanel result={result} checks={checks} massUnit={massUnit} />
+              </div>
+            ) : (
+              <LoadingSheet
+                config={config}
+                loading={loading}
+                result={result}
+                checks={checks}
+                massFor={massFor}
+                massUnit={massUnit}
+                fuelUnit={fuelUnit}
+                setBemMass={setBemMass}
+                setBemCg={setBemCg}
+                setTaxiFuel={setTaxiFuel}
+              />
+            )}
+
+            <div className="vbtns">
+              <button className={view === 'env' ? 'on' : ''} type="button" onClick={() => setView('env')}>
+                CG Envelope
+              </button>
+              <button className={view === 'table' ? 'on' : ''} type="button" onClick={() => setView('table')}>
+                Table view
+              </button>
+            </div>
           </div>
         </div>
-      </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-        <AircraftConfig
-          config={config}
-          onBemMassChange={setBemMass}
-          onBemCgChange={setBemCg}
-        />
+        <AfmModal open={afmOpen} onClose={() => setAfmOpen(false)} />
 
-        <AircraftDiagram
-          config={config}
-          loading={loading}
-          result={result}
-          hasLoading={hasLoading}
-          onStationMassChange={setStationMass}
-          onTakeoffFuelChange={setTakeoffFuel}
-          onTripFuelChange={setTripFuel}
-        />
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-          <LoadingTable
-            config={config}
-            loading={loading}
-            result={result}
-            hasLoading={hasLoading}
-            onStationMassChange={setStationMass}
-            onTakeoffFuelChange={setTakeoffFuel}
-            onTripFuelChange={setTripFuel}
-          />
-          <div className="lg:sticky lg:top-6">
-            <CGEnvelopeChart config={config} result={result} />
-          </div>
+        <div className="disc">
+          For training &amp; reference only — always verify against the official AFM for your aircraft. ©
+          Oleksandr Konovalov
         </div>
-
-        {hasLoading && (
-          <CalculationBreakdown config={config} loading={loading} result={result} />
-        )}
-
-        <Separator />
-        <footer className="text-center text-xs text-muted-foreground pb-4 space-y-2">
-          <p>
-            For training purposes only. Always verify all data with the Aircraft Flight Manual for your specific aircraft.
-          </p>
-          <p>
-            The pilot-in-command is solely responsible for verifying mass and balance before every flight.
-          </p>
-        </footer>
-      </main>
+      </div>
     </div>
   );
 }

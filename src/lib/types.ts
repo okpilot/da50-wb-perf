@@ -45,8 +45,10 @@ export interface LoadingEntry {
 
 export interface LoadingState {
   entries: LoadingEntry[];
-  takeoffFuelUsg: number;
-  tripFuelUsg: number;
+  /** Total fuel loaded into the tanks (block fuel), US gallons. */
+  blockFuelUsg: number;
+  /** Fuel burned before take-off (taxi + run-up), US gallons. */
+  taxiFuelUsg: number;
 }
 
 export interface MassCondition {
@@ -56,9 +58,12 @@ export interface MassCondition {
 }
 
 export interface CalculationResult {
+  /** Zero-fuel mass: BEM + all occupants and baggage, no fuel. */
   zfm: MassCondition;
+  /** Ramp mass: ZFM + block fuel (before taxi burn). */
+  ramp: MassCondition;
+  /** Take-off mass: ramp mass − taxi/run-up fuel. */
   tom: MassCondition;
-  lm: MassCondition;
 }
 
 export interface LimitCheck {

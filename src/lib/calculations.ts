@@ -44,27 +44,27 @@ export function calculateLoadingCondition(
     cg: calculateCG(zfMass, zfMoment),
   };
 
-  // TOM = ZFM + takeoff fuel
-  const takeoffFuelKg = usgToKg(loading.takeoffFuelUsg, data.usgToLitres, data.fuelDensity);
-  const tomMass = zfMass + takeoffFuelKg;
-  const tomMoment = zfMoment + calculateMoment(takeoffFuelKg, data.fuelArm);
+  // Ramp = ZFM + block fuel (all fuel loaded, before any taxi burn)
+  const blockFuelKg = usgToKg(loading.blockFuelUsg, data.usgToLitres, data.fuelDensity);
+  const rampMass = zfMass + blockFuelKg;
+  const rampMoment = zfMoment + calculateMoment(blockFuelKg, data.fuelArm);
+  const ramp: MassCondition = {
+    mass: rampMass,
+    moment: rampMoment,
+    cg: calculateCG(rampMass, rampMoment),
+  };
+
+  // TOM = Ramp − taxi/run-up fuel
+  const taxiFuelKg = usgToKg(loading.taxiFuelUsg, data.usgToLitres, data.fuelDensity);
+  const tomMass = rampMass - taxiFuelKg;
+  const tomMoment = rampMoment - calculateMoment(taxiFuelKg, data.fuelArm);
   const tom: MassCondition = {
     mass: tomMass,
     moment: tomMoment,
     cg: calculateCG(tomMass, tomMoment),
   };
 
-  // LM = TOM - trip fuel
-  const tripFuelKg = usgToKg(loading.tripFuelUsg, data.usgToLitres, data.fuelDensity);
-  const lmMass = tomMass - tripFuelKg;
-  const lmMoment = tomMoment - calculateMoment(tripFuelKg, data.fuelArm);
-  const lm: MassCondition = {
-    mass: lmMass,
-    moment: lmMoment,
-    cg: calculateCG(lmMass, lmMoment),
-  };
-
-  return { zfm, tom, lm };
+  return { zfm, ramp, tom };
 }
 
 export function interpolateLimit(mass: number, points: EnvelopePoint[]): number {
@@ -109,7 +109,7 @@ export function runLimitChecks(
   loading: LoadingState,
 ): LimitCheck[] {
   const limits = data.limits;
-  const takeoffFuelKg = usgToKg(loading.takeoffFuelUsg, data.usgToLitres, data.fuelDensity);
+  const blockFuelKg = usgToKg(loading.blockFuelUsg, data.usgToLitres, data.fuelDensity);
 
   const checks: LimitCheck[] = [
     {
@@ -127,13 +127,6 @@ export function runLimitChecks(
       unit: 'kg',
     },
     {
-      label: 'Landing Mass',
-      passed: result.lm.mass <= limits.maxLanding,
-      value: result.lm.mass,
-      limit: limits.maxLanding,
-      unit: 'kg',
-    },
-    {
       label: 'Min Flight Mass',
       passed: result.tom.mass >= limits.minFlight,
       value: result.tom.mass,
@@ -142,8 +135,8 @@ export function runLimitChecks(
     },
     {
       label: 'Fuel Capacity',
-      passed: takeoffFuelKg <= data.usableFuelUsg * data.usgToLitres * data.fuelDensity,
-      value: takeoffFuelKg,
+      passed: blockFuelKg <= data.usableFuelUsg * data.usgToLitres * data.fuelDensity,
+      value: blockFuelKg,
       limit: data.usableFuelUsg * data.usgToLitres * data.fuelDensity,
       unit: 'kg',
     },
@@ -162,15 +155,6 @@ export function runLimitChecks(
         result.tom.mass > 0 &&
         isWithinEnvelope(result.tom.mass, result.tom.cg, data.fwdCgLimit, data.aftCgLimit),
       value: result.tom.cg,
-      limit: 0,
-      unit: 'm',
-    },
-    {
-      label: 'LM CG',
-      passed:
-        result.lm.mass > 0 &&
-        isWithinEnvelope(result.lm.mass, result.lm.cg, data.fwdCgLimit, data.aftCgLimit),
-      value: result.lm.cg,
       limit: 0,
       unit: 'm',
     },

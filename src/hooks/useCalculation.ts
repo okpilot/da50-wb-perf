@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { da50 } from '@/data/da50';
-import { calculateLoadingCondition } from '@/lib/calculations';
+import { calculateLoadingCondition, runLimitChecks } from '@/lib/calculations';
 import type { AircraftConfig, LoadingEntry, LoadingState } from '@/lib/types';
 import { useLocalStorage } from './useLocalStorage';
 
@@ -9,14 +9,30 @@ const initialConfig: AircraftConfig = {
   bemCg: da50.defaultBem.cg,
 };
 
+// First-load scenario mirrors the AFM worked example so the tool opens on a
+// populated, verifiable loading case (matches the approved design mockup).
+// Reset returns here. BEM stays an editable example — every airframe differs.
+const exampleMasses: Record<string, number> = {
+  'front-left': 85,
+  'front-right': 82,
+  'rear-left': 40,
+  'rear-center': 0,
+  'rear-right': 38,
+  'baggage-fwd': 10,
+  'baggage-aft': 0,
+};
+
 function buildInitialEntries(): LoadingEntry[] {
-  return da50.stations.map((s) => ({ stationId: s.id, mass: 0 }));
+  return da50.stations.map((s) => ({
+    stationId: s.id,
+    mass: exampleMasses[s.id] ?? 0,
+  }));
 }
 
 const initialLoading: LoadingState = {
   entries: buildInitialEntries(),
-  takeoffFuelUsg: 0,
-  tripFuelUsg: 0,
+  blockFuelUsg: 33,
+  taxiFuelUsg: 1,
 };
 
 export function useCalculation() {
@@ -25,7 +41,7 @@ export function useCalculation() {
     initialConfig,
   );
   const [loading, setLoading, resetLoading] = useLocalStorage<LoadingState>(
-    'da50-wb-loading',
+    'da50-wb-loading-v2',
     initialLoading,
   );
 
@@ -46,12 +62,12 @@ export function useCalculation() {
     }));
   }, [setLoading]);
 
-  const setTakeoffFuel = useCallback((usg: number) => {
-    setLoading((prev) => ({ ...prev, takeoffFuelUsg: usg }));
+  const setBlockFuel = useCallback((usg: number) => {
+    setLoading((prev) => ({ ...prev, blockFuelUsg: usg }));
   }, [setLoading]);
 
-  const setTripFuel = useCallback((usg: number) => {
-    setLoading((prev) => ({ ...prev, tripFuelUsg: usg }));
+  const setTaxiFuel = useCallback((usg: number) => {
+    setLoading((prev) => ({ ...prev, taxiFuelUsg: usg }));
   }, [setLoading]);
 
   const resetAll = useCallback(() => {
@@ -64,15 +80,28 @@ export function useCalculation() {
     [config, loading],
   );
 
+  const checks = useMemo(
+    () => runLimitChecks(result, da50, loading),
+    [result, loading],
+  );
+
+  const massFor = useCallback(
+    (stationId: string) =>
+      loading.entries.find((e) => e.stationId === stationId)?.mass ?? 0,
+    [loading],
+  );
+
   return {
     config,
     loading,
     result,
+    checks,
+    massFor,
     setBemMass,
     setBemCg,
     setStationMass,
-    setTakeoffFuel,
-    setTripFuel,
+    setBlockFuel,
+    setTaxiFuel,
     resetAll,
   };
 }

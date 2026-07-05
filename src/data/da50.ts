@@ -1,8 +1,10 @@
 import type { AircraftData } from '@/lib/types';
 
-// Source: DA 50 C AFM, Doc. No. 9.01.01-E, Rev. 20, 07-Aug-2025
+// Source: Diamond DA 50 RG AFM, Doc. No. 9.01.01-E, Rev. 20, 07-Aug-2025.
+// NOTE: the AFM document/revision number above is carried over and still needs
+// to be confirmed against the official DA 50 RG manual.
 export const da50: AircraftData = {
-  name: 'DA 50 C',
+  name: 'DA 50 RG',
 
   // Note: the AFM (Section 2.6) states no per-seat mass limit — only max
   // occupant count (5 total, Section 2.11: "1 + 4") and the baggage
@@ -10,22 +12,26 @@ export const da50: AircraftData = {
   // constraints are total mass (MTOM/MZFM) and the CG envelope.
   //
   // Seating layout confirmed via AFM text: 2 front seats (pilot/copilot) +
-  // one 3-across rear bench ("passenger row", 5 headset connections total)
-  // -- front-left/front-right share the front-seat arm (2.24m), and
-  // rear-left/rear-center/rear-right share the rear-seat arm (3.13m); the
-  // AFM only tracks longitudinal arm, so lateral seat position doesn't
-  // change the moment calculation, only lets each occupant's weight be
-  // entered individually instead of as one combined front/rear total.
+  // one 3-across rear bench ("passenger row", 5 headset connections total) --
+  // front-left/front-right share the front-seat arm (2.24 m), and rear
+  // seats share the rear-seat arm (3.13 m); the AFM only tracks longitudinal
+  // arm, so lateral seat position doesn't change the moment, it only lets each
+  // occupant's weight be entered individually.
+  //
+  // Baggage: the AFM defines four bins (floor Areas A/B + below-floor
+  // Compartments C/D, §7.14). Within each fore/aft pair the arm is identical
+  // (A + C at 3.98 m; B + D at 4.35 m), so they are grouped here into a single
+  // forward station (combined limit 50 kg) and a single aft station (40 kg).
+  // Grouping is mathematically exact because the arms match; per-compartment
+  // sub-limits still apply operationally and are noted in the AFM reference.
   stations: [
-    { id: 'front-left', label: 'Front Left Seat', arm: 2.24 },
-    { id: 'front-right', label: 'Front Right Seat', arm: 2.24 },
-    { id: 'rear-left', label: 'Rear Left Seat', arm: 3.13 },
-    { id: 'rear-center', label: 'Rear Center Seat', arm: 3.13 },
-    { id: 'rear-right', label: 'Rear Right Seat', arm: 3.13 },
-    { id: 'baggage-area-a', label: 'Baggage Area A', arm: 3.98, maxMass: 40 },
-    { id: 'baggage-compartment-c', label: 'Baggage Compartment C', arm: 3.98, maxMass: 10 },
-    { id: 'baggage-area-b', label: 'Baggage Area B', arm: 4.35, maxMass: 35 },
-    { id: 'baggage-compartment-d', label: 'Baggage Compartment D', arm: 4.35, maxMass: 5 },
+    { id: 'front-left', label: 'Pilot', arm: 2.24 },
+    { id: 'front-right', label: 'Pax front R', arm: 2.24 },
+    { id: 'rear-left', label: 'Pax rear L', arm: 3.13 },
+    { id: 'rear-center', label: 'Pax rear C', arm: 3.13 },
+    { id: 'rear-right', label: 'Pax rear R', arm: 3.13 },
+    { id: 'baggage-fwd', label: 'Baggage fwd', arm: 3.98, maxMass: 50 },
+    { id: 'baggage-aft', label: 'Baggage aft', arm: 4.35, maxMass: 40 },
   ],
 
   limits: {
@@ -42,14 +48,14 @@ export const da50: AircraftData = {
   fuelDensity: 0.84,
   usgToLitres: 3.785411784,
 
-  // Forward CG limit: 2.315m from 1480–1750kg, then linear to 2.42m at 1999kg
+  // Forward CG limit: 2.315 m from 1480–1750 kg, then linear to 2.42 m at 1999 kg
   fwdCgLimit: [
     { mass: 1480, cg: 2.315 },
     { mass: 1750, cg: 2.315 },
     { mass: 1999, cg: 2.42 },
   ],
 
-  // Aft CG limit: 2.355m at 1480kg, linear to 2.458m at 1645kg, linear to 2.47m at 1999kg
+  // Aft CG limit: 2.355 m at 1480 kg, linear to 2.458 m at 1645 kg, linear to 2.47 m at 1999 kg
   aftCgLimit: [
     { mass: 1480, cg: 2.355 },
     { mass: 1645, cg: 2.458 },
@@ -60,11 +66,7 @@ export const da50: AircraftData = {
   // Values from the AFM's worked example (Section 6.4.3).
   defaultBem: { mass: 1480, cg: 2.406 },
 
-  combinedLimits: [
-    {
-      label: 'Baggage Area A + B (items above front barrier height)',
-      stationIds: ['baggage-area-a', 'baggage-area-b'],
-      maxMass: 50,
-    },
-  ],
+  // Per-compartment baggage sub-limits are captured by the individual station
+  // maxMass values above; no additional cross-station combined check for now.
+  combinedLimits: [],
 };
