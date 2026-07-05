@@ -1,8 +1,10 @@
 import type { AircraftData } from '@/lib/types';
 
 // Source: Diamond DA 50 RG AFM, Doc. No. 9.01.01-E, Rev. 20, 07-Aug-2025.
-// NOTE: the AFM document/revision number above is carried over and still needs
-// to be confirmed against the official DA 50 RG manual.
+// Doc. number/revision verified against the manual PDF. Provenance note for
+// future maintainers: the AFM document itself is formally titled "DA 50 C"
+// (the EASA type designation) — "DA 50 RG" is the commercial name for the same
+// airplane and is what this app displays, by the owner's decision.
 export const da50: AircraftData = {
   name: 'DA 50 RG',
 

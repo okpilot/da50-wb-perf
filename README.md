@@ -4,9 +4,10 @@ A free, client-side mass & balance calculator for the Diamond DA50 RG, styled as
 a single-screen "Performance Pad". Built for flight students and instructors — no
 login, no backend, everything runs in your browser.
 
-> **AFM document number pending confirmation.** The data source below is carried
-> over from earlier work and still needs to be verified against the official
-> DA 50 RG manual.
+> The source AFM (Doc. No. 9.01.01-E, Rev. 20) is formally titled **"DA 50 C"** —
+> the EASA type designation. "DA 50 RG" is the commercial name for the same
+> airplane and is what this app uses. The document number is verified against the
+> manual.
 
 ## Interface
 
@@ -52,9 +53,9 @@ mass has its own dedicated tab and is not computed here.
 
 ## Data Sources
 
-- Diamond DA 50 RG AFM, Doc. No. 9.01.01-E, Rev. 20 (07-Aug-2025) — Section
-  2.6/2.7 (Operating Limitations), Section 6 (Mass and Balance). *(Doc. number
-  pending confirmation for the RG manual.)*
+- Diamond DA 50 RG AFM (document formally titled "DA 50 C"), Doc. No. 9.01.01-E,
+  Rev. 20 (07-Aug-2025) — Section 2.6/2.7 (Operating Limitations), Section 6
+  (Mass and Balance).
 
 ## Aircraft Data
 
